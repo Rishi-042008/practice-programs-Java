@@ -1,0 +1,161 @@
+<script>
+  /* SIDSS - Shared Client Scripts */
+
+  var SIDSS = {
+    sessionId: null,
+    user: null,
+    charts: {},
+    currentModule: 'dashboard'
+  };
+
+  function initSession() {
+    SIDSS.sessionId = sessionStorage.getItem('sidss_session');
+    var userStr = sessionStorage.getItem('sidss_user');
+    if (userStr) {
+      try { SIDSS.user = JSON.parse(userStr); } catch(e) { SIDSS.user = null; }
+    }
+    return SIDSS.sessionId && SIDSS.user;
+  }
+
+  function saveSession(sessionId, user) {
+    SIDSS.sessionId = sessionId;
+    SIDSS.user = user;
+    sessionStorage.setItem('sidss_session', sessionId);
+    sessionStorage.setItem('sidss_user', JSON.stringify(user));
+  }
+
+  function clearSession() {
+    SIDSS.sessionId = null;
+    SIDSS.user = null;
+    sessionStorage.removeItem('sidss_session');
+    sessionStorage.removeItem('sidss_user');
+  }
+
+  function showLoading(show) {
+    var el = document.getElementById('loadingOverlay');
+    if (el) el.style.display = show ? 'flex' : 'none';
+  }
+
+  function showAlert(message, type) {
+    type = type || 'success';
+    var container = document.getElementById('alertContainer');
+    if (!container) return;
+    var id = 'alert-' + Date.now();
+    container.innerHTML = '<div id="' + id + '" class="alert alert-' + type + ' alert-dismissible fade show alert-fixed" role="alert">' +
+      message + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+    setTimeout(function() {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    }, 4000);
+  }
+
+  function apiCall(fnName) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (SIDSS.sessionId && fnName !== 'loginUser') {
+      args.unshift(SIDSS.sessionId);
+    }
+    showLoading(true);
+    return new Promise(function(resolve, reject) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showLoading(false);
+          if (res && !res.success && res.message && res.message.indexOf('Session expired') !== -1) {
+            clearSession();
+            window.location.href = ScriptApp.getService().getUrl();
+            return;
+          }
+          resolve(res);
+        })
+        .withFailureHandler(function(err) {
+          showLoading(false);
+          reject(err);
+        })
+        [fnName].apply(null, args);
+    });
+  }
+
+  function formatRole(role) {
+    var map = {
+      principal: 'Principal', hod: 'HOD', dept_admin: 'Department Admin',
+      placement_officer: 'Placement Officer', institute_admin: 'Institute Admin'
+    };
+    return map[role] || role;
+  }
+
+  function destroyCharts() {
+    Object.keys(SIDSS.charts).forEach(function(key) {
+      if (SIDSS.charts[key]) { SIDSS.charts[key].destroy(); SIDSS.charts[key] = null; }
+    });
+    SIDSS.charts = {};
+  }
+
+  function renderPagination(containerId, data, onPageChange) {
+    var el = document.getElementById(containerId);
+    if (!el || !data) return;
+    var html = '<div class="pagination-bar">' +
+      '<span class="text-muted">Showing ' + data.rows.length + ' of ' + data.total + ' records</span>' +
+      '<nav><ul class="pagination pagination-sm mb-0">';
+    for (var i = 1; i <= data.totalPages; i++) {
+      html += '<li class="page-item ' + (i === data.page ? 'active' : '') + '">' +
+        '<a class="page-link" href="#" data-page="' + i + '">' + i + '</a></li>';
+    }
+    html += '</ul></nav></div>';
+    el.innerHTML = html;
+    el.querySelectorAll('.page-link').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        onPageChange(parseInt(this.getAttribute('data-page')));
+      });
+    });
+  }
+
+  function buildTableToolbar(searchId, onSearch, onExport) {
+    return '<div class="table-toolbar">' +
+      '<div class="input-group" style="max-width:300px">' +
+      '<span class="input-group-text"><i class="bi bi-search"></i></span>' +
+      '<input type="text" class="form-control" id="' + searchId + '" placeholder="Search...">' +
+      '</div>' +
+      (onExport ? '<button class="btn btn-outline-primary btn-sm" id="exportBtn"><i class="bi bi-download"></i> Export CSV</button>' : '') +
+      '</div>';
+  }
+
+  function downloadCSV(csv, filename) {
+    var blob = new Blob([csv], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'export.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('show');
+  }
+
+  function navigateTo(module) {
+    SIDSS.currentModule = module;
+    document.querySelectorAll('.sidebar-nav a').forEach(function(a) {
+      a.classList.toggle('active', a.getAttribute('data-module') === module);
+    });
+    var loaders = {
+      dashboard: loadDashboard,
+      admissions: loadAdmissions,
+      students: loadStudents,
+      subjects: loadSubjects,
+      academics: loadAcademics,
+      attendance: loadAttendance,
+      fees: loadFees,
+      training: loadTraining,
+      skills: loadSkills,
+      placement: loadPlacement,
+      reports: loadReports,
+      audit: loadAudit,
+      editRequests: loadEditRequests
+    };
+    if (loaders[module]) loaders[module]();
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebar').classList.remove('show');
+    }
+  }
+</script>
