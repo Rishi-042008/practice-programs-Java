@@ -1,0 +1,33 @@
+package com.company.Errors_and_Exceptions;
+
+import java.util.Scanner;
+
+public class Nested_try_catch {
+    public static void main(String[] args){
+        int [] marks = new int[3];
+        marks[0]=50;
+        marks[1]=56;
+        marks[2]=35;
+        Boolean flag = true;
+        while (flag) {
+            System.out.println("Enter the value of index:");
+
+            Scanner sc = new Scanner(System.in);
+            int ind = sc.nextInt();
+            try {
+                System.out.println("Welcome to Nested try catch");
+                try {
+                    System.out.println(marks[ind]);
+                    flag=false;
+                } catch (ArrayIndexOutOfBoundsException e) {
+                    System.out.println("Sorry this index does not exist");
+                    System.out.println("Exception in level 2");
+                }
+            } catch (Exception e) {
+                System.out.println("Exception in level 1");
+            }
+        }
+        System.out.println("Thanks for using this program");
+    }
+}
+
