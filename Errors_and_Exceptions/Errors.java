@@ -7,7 +7,7 @@ public class Errors {
         //System.out.println(a);// It will print a but what if there is a syntax error like below
 
         //int b = 5
-        //System.out.println(b);//This will now print b because the semicolon is missing this types of errors are called syntax errors
+        //System.out.println(b)//This will now print b because the semicolon is missing this types of errors are called syntax errors
 
         //Logical errors
         //The errors where the program runs but it gives wrong output like message delhivered wrongly , incorrect redirects and in java like miscalculation like below

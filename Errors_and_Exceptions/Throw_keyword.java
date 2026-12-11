@@ -3,7 +3,7 @@ package com.company.Errors_and_Exceptions;
 
 import java.util.Scanner;
 public class Throw_keyword {
-    public static int validateMarks(int marks) {
+    public static int validateMarks(int marks) throws IllegalArgumentException{
         if(marks < 0 || marks >100){
             throw new IllegalArgumentException("Marks must be between 0 and 100");
         }
@@ -20,6 +20,6 @@ public class Throw_keyword {
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
-
+        sc.close();
     }
 }
